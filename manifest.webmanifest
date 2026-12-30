@@ -1,0 +1,1 @@
+{"name": "올컬렉션 도감", "short_name": "올컬렉션", "start_url": "./", "display": "standalone", "background_color": "#1746c7", "theme_color": "#1746c7", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}

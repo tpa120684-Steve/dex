@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>올컬렉션 도감</title>
+<meta name="claude:search" content="포켓몬타워 올컬렉션을 관리하는 모바일 도감 앱입니다. 계정별 층 기록을 입력하면 사용한 포켓몬, 남은 포켓몬, 메가진화와 폼, 서식지와 타입 현황이 자동으로 계산됩니다.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="올컬렉션">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f2f4f8;--card:#fff;--ink:#141a26;--sub:#5b6475;--line:#dde2ec;--used:#1746c7;--usedbg:#e8eeff;--mega:#a34a00;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e121a;--card:#181e2a;--ink:#eef1f7;--sub:#a3adc0;--line:#2c3445;--used:#86a8ff;--usedbg:#1d2a4d;--mega:#ffab5c;--on:#0e121a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e121a;--card:#181e2a;--ink:#eef1f7;--sub:#a3adc0;--line:#2c3445;--used:#86a8ff;--usedbg:#1d2a4d;--mega:#ffab5c;--on:#0e121a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 90px)}
+h1{font-size:24px;margin:4px 0 12px}h2{font-size:15px;margin:22px 0 8px;color:var(--sub)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:100%;min-width:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--used);outline-offset:1px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--sub);min-height:58px;font-size:14px;border-top:3px solid transparent}
+nav button[aria-current="true"]{color:var(--used);font-weight:700;border-top-color:var(--used)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.big{font-size:44px;font-weight:800;color:var(--used);font-variant-numeric:tabular-nums;line-height:1.1}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--used)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.three .card{text-align:center;margin:0;padding:12px 4px}.three b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.sub{color:var(--sub);font-size:13px}
+.line{width:100%;text-align:left;display:block;margin-bottom:6px}
+.line .top{display:flex;justify-content:space-between;gap:8px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.item.used{background:var(--usedbg);border-color:var(--used)}
+.item .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.item.used .nm{color:var(--used)}
+.nm{font-weight:700}
+.badge{font-size:13px;font-weight:700;white-space:nowrap}.used .badge{color:var(--used)}
+.mega{color:var(--mega);font-weight:700;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.chips button{white-space:nowrap;min-height:40px}
+.chips button[aria-pressed="true"]{background:var(--used);border-color:var(--used);color:var(--on);font-weight:700}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.slots button{text-align:left;overflow-wrap:anywhere}.slots .empty{border-style:dashed;color:var(--sub)}
+#sheet{position:fixed;inset:0;background:var(--bg);z-index:5;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px env(safe-area-inset-bottom)}
+#sheet.open{display:flex}
+#results{overflow-y:auto;flex:1;margin-top:8px;-webkit-overflow-scrolling:touch}
+#results button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}
+.row{display:flex;gap:8px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 72px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:none;z-index:9;text-align:center}
+.types{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
+.ty{font-size:12px;font-weight:700;color:#fff;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.item{cursor:pointer}
+#detail{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:6;display:none;align-items:flex-end}
+#detail.open{display:flex}
+#panel{background:var(--bg);width:100%;max-width:600px;margin:0 auto;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:85%;overflow-y:auto}
+#panel a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:6px;color:var(--ink);text-decoration:none;font-weight:600}
+.movebox{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:6px}
+.movebox>button:first-child{text-align:left}
+.movebox>button.on{border-color:var(--used);background:var(--usedbg);font-weight:700}
+.check{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px;color:var(--sub)}
+.check input{width:20px;height:20px;min-height:0}
+.mvs{display:flex;flex-wrap:wrap;gap:6px}.mvs button{min-height:38px;padding:4px 10px;font-size:14px}
+.mvs .ty{margin-right:5px}
+#sheet.movemode #climbTools{display:none}
+textarea{width:100%;height:110px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:16px;margin-top:8px}
+</style>
+</head>
+<body>
+<main id="view"><h1>올컬렉션 도감</h1><p class="sub">기록을 불러오는 중…</p></main>
+<nav id="nav"></nav>
+<div id="sheet" role="dialog" aria-modal="true">
+  <div class="row"><input id="q" type="search" placeholder="이름 또는 초성 (예: ㄹㅈㅁ)" autocomplete="off"><button id="close">닫기</button></div>
+  <div class="row" id="climbTools" style="margin-top:8px"><button id="onlyNew" aria-pressed="false">새 포켓몬만</button><button id="clear">이 칸 비우기</button></div>
+  <div id="results"></div>
+</div>
+<div id="detail" role="dialog" aria-modal="true"><div id="panel"></div></div>
+<div id="toast" role="status"></div>
+<script src="logic.js"></script>
+<script>
+// 기록은 이 아이폰에만 저장합니다.
+const KEY = 'allcollection-v1';
+const readStore = () => JSON.parse(localStorage.getItem(KEY) || '{"accounts":{},"climbs":{}}');
+const localDB = {
+  collection: name => ({limit: () => ({onSnapshot: (ok, err) => {
+    try { const d = readStore()[name]; ok({docs: Object.keys(d).map(id => ({id, data: () => d[id]}))}); } catch (e) { err(e); }
+  }})}),
+  doc: path => ({set: async data => { const [c, id] = path.split('/'); const st = readStore(); st[c][id] = data; localStorage.setItem(KEY, JSON.stringify(st)); }})
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = s => [...s].map(ch => { const k = ch.charCodeAt(0) - 44032; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : ch; }).join('');
+const match = (name, q) => { q = q.replace(/\s/g, '').toLowerCase(); if (!q) return true; return name.toLowerCase().includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && cho(name).includes(q)); };
+const FLOORS = [10,20,30,40,50,60,70,80,90,100,110];
+const TYPE = {'노말':'#6b6b63','불꽃':'#c2410c','물':'#1d5fd1','풀':'#2f7d32','전기':'#8a6500','얼음':'#0e7490','격투':'#9f1d20','독':'#7e22a6','땅':'#8d5a1b','비행':'#5563c1','에스퍼':'#c0266a','벌레':'#5f7310','바위':'#786428','고스트':'#54407a','드래곤':'#4527c9','악':'#453a35','강철':'#4b6478','페어리':'#b4468f'};
+const badges = t => `<span class="types">${String(t).split('/').filter(Boolean).map(v => `<span class="ty" style="background:${TYPE[v] || '#555'}">${esc(v)}</span>`).join('')}</span>`;
+const REGION = {A:'알로라', G:'가라르', H:'히스이', P:'팔데아'};
+const searchName = n => n.replace(/^(.+?)\(([AGHP])\)/, (m, a, r) => REGION[r] + ' ' + a).replace(/[()]/g, ' ').trim();
+const wikiName = n => n.replace(/\(.*/, '');
+function findInfo(n) { return state.forms.find(x => x.n === n) || state.dex.find(x => x.n === n) || state.dex.find(x => x.n === (DATA.map[n] || [])[0]); }
+function moveList(n) {
+  const v = MOVES && MOVES.p[n];
+  if (!v) return '<h2>배우는 기술</h2><p class="sub">기술표를 불러오는 중이거나 자료가 없어요.</p>';
+  const group = list => ['물리','특수','변화'].map(c => { const l = list.filter(i => MOVES.m[i][2] === c).sort((a, b) => MOVES.m[a][1].localeCompare(MOVES.m[b][1], 'ko') || MOVES.m[a][0].localeCompare(MOVES.m[b][0], 'ko'));
+    return l.length ? `<p class="sub">${c} ${l.length}</p><div class="mvs">${l.map(i => `<button data-findmove="${i}"><span class="ty" style="background:${TYPE[MOVES.m[i][1]] || '#555'}">${MOVES.m[i][1]}</span>${esc(MOVES.m[i][0])}</button>`).join('')}</div>` : ''; }).join('');
+  return `<h2>배우는 기술 ${v[0].length}개</h2><p class="sub">기술을 누르면 그 기술을 배우는 포켓몬을 찾아요.</p>${group(v[0])}${v[1].length ? `<details><summary class="check">예전 세대에서만 배우는 기술 ${v[1].length}개</summary>${group(v[1])}</details>` : ''}`;
+}
+function openDetail(n) {
+  const x = findInfo(n) || {n, t:'', where:[]};
+  const base = x.b ? x.b : x.n;
+  const wiki = 'https://pokemon.fandom.com/ko/wiki/' + encodeURIComponent(wikiName(base).replace(/ /g, '_') + '_(포켓몬)');
+  const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)} ↗</a>`;
+  $('panel').innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b style="font-size:20px">${esc(x.n)}</b>${badges(x.t)}</div><button id="closeDetail">닫기</button></div>
+  <p class="sub">${x.where.length ? '✓ 사용: ' + esc(x.where.join(', ')) : '○ 미사용'}</p>
+  <h2>영상</h2>${link('https://www.youtube.com/results?search_query=' + encodeURIComponent(searchName(x.n) + ' 눈파티'), '유튜브에서 "' + searchName(x.n) + ' 눈파티" 검색')}
+  ${moveList(MOVES && MOVES.p[x.n] ? x.n : base)}
+  <h2>습득 레벨·방법 (포켓몬위키)</h2>${link(wiki + '/' + encodeURIComponent('9세대_기술'), '9세대 기술표')}${link(wiki + '/' + encodeURIComponent('8세대_기술'), '8세대 기술표')}${link(wiki + '/' + encodeURIComponent('7세대_기술'), '7세대 기술표')}${link(wiki, '포켓몬 설명 페이지')}
+  <p class="sub">세대에 나오지 않는 포켓몬은 해당 기술표가 없을 수 있어요. 게임에서 배우는 기술은 공식 작품과 다를 수 있어요.</p>`;
+  $('detail').classList.add('open'); $('panel').scrollTop = 0;
+}
+let DATA, accounts = [], climbs = {}, state, db, ready = {a:false, c:false};
+let ui = {tab:'home', acc:null, q:'', use:'all', hab:'', type:'', limit:80, ftab:'mega', m1:null, m2:null, old:false};
+let MOVES = null;
+try { ui.tab = localStorage.getItem('tab') || 'home'; ui.acc = localStorage.getItem('acc'); } catch (e) {}
+const remember = () => { try { localStorage.setItem('tab', ui.tab); localStorage.setItem('acc', ui.acc || ''); } catch (e) {} };
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3000); }
+function fail(msg) { $('view').innerHTML = '<h1>올컬렉션 도감</h1><div class="card">' + esc(msg) + '</div>'; $('nav').innerHTML = ''; }
+
+function recompute() { state = compute(DATA, accounts, climbs); render(); }
+
+function item(x, extra) {
+  const u = x.where.length;
+  return `<div class="item ${u ? 'used' : ''}" data-info="${esc(x.n)}" role="button" tabindex="0"><div class="top"><span><span class="nm">${esc(x.n)}</span>${badges(x.t)}</span><span class="badge">${u ? '✓ 사용' : '○ 미사용'}</span></div>
+  ${extra ? '<div class="sub">' + extra + '</div>' : ''}${u ? `<div class="sub">${esc(x.where.join(', '))}</div>` : ''}</div>`;
+}
+function progress(label, used, total, attr) {
+  return `<button class="line" ${attr}><span class="top"><span>${esc(label)}</span><span class="sub">남음 ${total - used} · ${used}/${total}</span></span><span class="bar" style="display:block"><i style="width:${total ? used / total * 100 : 0}%"></i></span></button>`;
+}
+function group(keys) {
+  const m = new Map();
+  for (const x of state.dex) for (const k of keys(x)) { const v = m.get(k) || [0, 0]; v[1]++; if (x.where.length) v[0]++; m.set(k, v); }
+  return [...m].sort((a, b) => (b[1][1] - b[1][0]) - (a[1][1] - a[1][0]));
+}
+
+function home() {
+  const [n, u, left, fn, fu, fleft, picks, floors, runs] = state.dash;
+  const pct = v => (v * 100).toFixed(1) + '%';
+  return `<h1>올컬렉션 도감</h1>
+  <div class="card"><div class="sub">기본 도감 달성율</div><div class="big">${pct(u / n)}</div><div class="bar"><i style="width:${u / n * 100}%"></i></div><div class="sub">사용 ${u} / ${n}종 · 미사용 ${left}종</div></div>
+  <div class="card"><div class="sub">메가·폼 달성율</div><div class="big" style="font-size:30px">${pct(fu / fn)}</div><div class="bar"><i style="width:${fu / fn * 100}%"></i></div><div class="sub">사용 ${fu} / ${fn}개 · 미사용 ${fleft}개</div></div>
+  <h2>전부 채우려면 (이론상 최소)</h2>
+  <div class="three"><div class="card"><b>${picks}</b><span class="sub">마리</span></div><div class="card"><b>${floors}</b><span class="sub">층</span></div><div class="card"><b>${runs}</b><span class="sub">판</span></div></div>
+  <h2>서식지별 (남은 수가 많은 순)</h2>${group(x => x.h).map(([k, v]) => progress(k, v[0], v[1], `data-hab="${esc(k)}"`)).join('')}
+  <h2>타입별</h2>${group(x => x.t.split('/').filter(Boolean)).map(([k, v]) => progress(k, v[0], v[1], `data-type="${esc(k)}"`)).join('')}
+  <h2>백업</h2><p class="sub">기록은 이 아이폰에만 저장돼요. 가끔 백업 파일을 저장해 두세요.</p>
+  <div class="row"><button id="backup">백업 파일 저장</button><button id="restore">백업 가져오기</button></div><input id="file" type="file" accept=".json,application/json" hidden>`;
+}
+
+const movesOf = (n, old) => { const v = MOVES && MOVES.p[n]; return v ? (old ? v[0].concat(v[1]) : v[0]) : []; };
+function learns(n) {
+  if (ui.m1 === null && ui.m2 === null) return true;
+  const set = new Set(movesOf(n, ui.old));
+  return [ui.m1, ui.m2].every(i => i === null || set.has(i));
+}
+const passes = x => (ui.use === 'all' || (ui.use === 'used') === !!x.where.length) && (!ui.type || x.t.split('/').includes(ui.type)) && match(x.n, ui.q) && learns(x.n);
+function dexFiltered() {
+  return state.dex.filter(x => passes(x) && (!ui.hab || x.h.includes(ui.hab)));
+}
+function dexList() {
+  const l = dexFiltered();
+  const extra = (ui.m1 !== null || ui.m2 !== null) && !ui.hab ? state.forms.filter(f => f.k === 'form' && MOVES && MOVES.p[f.n] && passes(f)) : [];
+  const tail = extra.length ? `<h2>폼 변형 ${extra.length}개</h2>` + extra.map(f => item(f, esc(f.b))).join('') : '';
+  return `<p class="sub">${l.length}종</p>` + l.slice(0, ui.limit).map(x => item(x, esc(x.h.join(', ')) + (x.v ? ' · 진화 ' + esc(x.v) : ''))).join('')
+    + (l.length > ui.limit ? '<button id="more" style="width:100%">더 보기</button>' : '') + (l.length ? '' : '<div class="card">조건에 맞는 포켓몬이 없어요.</div>') + tail;
+}
+function moveBox(k) {
+  const i = ui['m' + k], mv = i !== null && MOVES ? MOVES.m[i] : null;
+  return `<div class="movebox"><button data-pickmove="${k}" class="${mv ? 'on' : ''}">${mv ? '기술 ' + k + ': ' + esc(mv[0]) + badges(mv[1]) : '＋ 기술 ' + k + ' 선택'}</button><button data-clearmove="${k}" aria-label="기술 ${k} 지우기" ${mv ? '' : 'disabled'}>✕</button></div>`;
+}
+const useChips = () => `<div class="chips">${[['all','전체'],['unused','○ 미사용'],['used','✓ 사용']].map(([k, t]) => `<button data-use="${k}" aria-pressed="${ui.use === k}">${t}</button>`).join('')}</div>`;
+function dexView() {
+  const opts = (list, sel, all) => `<option value="">${all}</option>` + list.sort().map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  return `<h1>도감</h1><input id="dq" type="search" placeholder="이름 또는 초성 검색" value="${esc(ui.q)}">
+  <div class="filters"><select id="fh" aria-label="서식지">${opts([...new Set(DATA.dex.flatMap(x => x.h))], ui.hab, '모든 서식지')}</select><select id="ft" aria-label="타입">${opts([...new Set(DATA.dex.flatMap(x => x.t.split('/')).filter(Boolean))], ui.type, '모든 타입')}</select></div>
+  <h2>배우는 기술로 찾기 (2개면 둘 다 배우는 포켓몬)</h2>${moveBox(1)}${moveBox(2)}
+  <label class="check"><input id="old" type="checkbox" ${ui.old ? 'checked' : ''}>예전 세대에서만 배우는 기술도 포함</label>
+  ${useChips()}<div id="list">${dexList()}</div>`;
+}
+function formList() {
+  const l = state.forms.filter(x => x.k === ui.ftab && (ui.use === 'all' || (ui.use === 'used') === !!x.where.length)).sort((a, b) => a.n.localeCompare(b.n, 'ko'));
+  return `<p class="sub">${l.length}개</p>` + l.map(x => item(x, '<span class="mega">' + (x.k === 'mega' ? '메가' : '폼') + '</span> ' + esc(x.b))).join('');
+}
+function formView() {
+  return `<h1>메가·폼</h1><div class="chips">${[['mega','메가진화'],['form','폼 변형']].map(([k, t]) => `<button data-ftab="${k}" aria-pressed="${ui.ftab === k}">${t}</button>`).join('')}</div>${useChips()}${formList()}`;
+}
+function climbView() {
+  if (!accounts.length) return '<h1>등반</h1><button id="addAcc">계정 추가</button>';
+  if (!accounts.some(a => a.id === ui.acc)) ui.acc = accounts[accounts.length - 1].id;
+  return `<h1>등반 기록</h1><div class="chips">${accounts.map(a => `<button data-acc="${esc(a.id)}" aria-pressed="${a.id === ui.acc}">${esc(a.name)}</button>`).join('')}<button id="addAcc">＋ 계정</button></div>
+  ${FLOORS.map(f => { const m = (climbs[ui.acc + '-' + f] || {}).m || []; const n = m.filter(Boolean).length;
+    return `<div class="card"><div class="top" style="display:flex;justify-content:space-between"><b>${f}층</b><span class="sub">${n === 6 ? '✓ 완료' : n + ' / 6'}</span></div><div class="slots">${[0,1,2,3,4,5].map(i => `<button data-f="${f}" data-i="${i}" class="${m[i] ? '' : 'empty'}">${m[i] ? esc(m[i]) : '＋ 추가'}</button>`).join('')}</div></div>`; }).join('')}`;
+}
+
+function render() {
+  const views = {home, dex: dexView, form: formView, climb: climbView};
+  if (!views[ui.tab]) ui.tab = 'home';
+  const focused = document.activeElement && document.activeElement.id === 'dq';
+  if (focused) { $('list').innerHTML = dexList(); return; }
+  $('view').innerHTML = views[ui.tab]();
+  $('nav').innerHTML = [['home','현황'],['dex','도감'],['form','메가·폼'],['climb','등반']].map(([k, t]) => `<button data-tab="${k}" aria-current="${ui.tab === k}">${t}</button>`).join('');
+  if ($('sheet').classList.contains('open')) results();
+}
+
+// ── 포켓몬 고르기 ──
+let pick = null, names = [], onlyNew = false;
+function newness() {
+  const dexU = new Set(state.dex.filter(x => x.where.length).map(x => x.n));
+  return n => (DATA.map[n] || []).filter(d => !dexU.has(d)).length + state.forms.filter(f => !f.where.length && f.g.includes(n)).length;
+}
+function moveResults() {
+  const q = $('q').value, other = ui['m' + (3 - pick.move)];
+  // 다른 칸의 기술을 배우는 포켓몬이 함께 배우는 기술만 보여 줍니다.
+  let ok = null;
+  if (other !== null) { ok = new Set(); for (const n in MOVES.p) { const l = movesOf(n, ui.old); if (l.includes(other)) l.forEach(i => ok.add(i)); } ok.delete(other); }
+  const l = MOVES.m.map((m, i) => [m, i]).filter(([m, i]) => (!ok || ok.has(i)) && match(m[0], q))
+    .sort((a, b) => (b[0][0] === q) - (a[0][0] === q) || b[0][0].startsWith(q) - a[0][0].startsWith(q) || a[0][0].localeCompare(b[0][0], 'ko'));
+  $('results').innerHTML = l.slice(0, 100).map(([m, i]) => `<button data-move="${i}"><span><span class="nm">${esc(m[0])}</span>${badges(m[1])}</span><span class="sub">${m[2]}</span></button>`).join('')
+    + (l.length > 100 ? '<p class="sub">이름을 더 입력하면 나머지가 보여요.</p>' : l.length ? '' : '<p class="sub">검색 결과가 없어요.</p>');
+}
+function openSheet(p) {
+  pick = p; $('q').value = ''; $('q').placeholder = p.move ? '기술 이름 또는 초성 (예: ㅈㅈ)' : '이름 또는 초성 (예: ㄹㅈㅁ)';
+  $('sheet').classList.toggle('movemode', !!p.move); $('sheet').classList.add('open'); results(); $('q').focus();
+}
+function results() {
+  if (pick.move) return moveResults();
+  const q = $('q').value, gain = newness();
+  let l = names.filter(n => match(n, q)).map(n => [n, gain(n)]);
+  if (onlyNew) l = l.filter(x => x[1]);
+  l.sort((a, b) => (b[0] === q) - (a[0] === q) || b[0].startsWith(q) - a[0].startsWith(q) || a[0].localeCompare(b[0], 'ko'));
+  const cur = ((climbs[pick.a + '-' + pick.f] || {}).m || [])[pick.i];
+  $('results').innerHTML = (cur && !q ? `<button data-info="${esc(cur)}"><span>지금 칸: <b>${esc(cur)}</b></span><span class="sub">영상·기술 보기</span></button>` : '') + l.slice(0, 80).map(([n, g]) => `<button data-name="${esc(n)}"><span><span class="nm">${esc(n)}</span>${badges((findInfo(n) || {}).t || '')}</span><span class="${g ? 'mega' : 'sub'}">${g ? '새로 +' + g : '✓ 이미 사용'}</span></button>`).join('') || '<p class="sub">검색 결과가 없어요.</p>';
+}
+const chain = {};
+function save(path, data) {
+  chain[path] = (chain[path] || Promise.resolve()).then(() => db.doc(path).set(data)).catch(e => toast('저장하지 못했어요. 아이폰 저장 공간을 확인해 주세요.'));
+}
+function setSlot(name) {
+  const key = pick.a + '-' + pick.f;
+  const m = [0,1,2,3,4,5].map(i => ((climbs[key] || {}).m || [])[i] || '');
+  m[pick.i] = name;
+  climbs[key] = {a: pick.a, f: pick.f, m};
+  save('climbs/' + key, climbs[key]);
+  closeSheet(); recompute();
+}
+const closeSheet = () => { $('sheet').classList.remove('open'); $('q').blur(); };
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'detail' || e.target.id === 'closeDetail') return $('detail').classList.remove('open');
+  const fm = e.target.closest('[data-findmove]');
+  if (fm) { ui.m1 = +fm.dataset.findmove; ui.m2 = null; ui.tab = 'dex'; ui.use = 'all'; ui.q = ui.hab = ui.type = ''; ui.limit = 80;
+    if (!state.dex.some(x => movesOf(x.n, false).includes(ui.m1))) ui.old = true;
+    $('detail').classList.remove('open'); closeSheet(); render(); return scrollTo(0, 0); }
+  const card = e.target.closest('[data-info]');
+  if (card && state) return openDetail(card.dataset.info);
+  const b = e.target.closest('button'); if (!b || !state) return;
+  const d = b.dataset;
+  if (d.tab) { ui.tab = d.tab; ui.limit = 80; remember(); render(); scrollTo(0, 0); }
+  else if (d.hab !== undefined || d.type !== undefined) { ui.tab = 'dex'; ui.hab = d.hab || ''; ui.type = d.type || ''; ui.use = 'unused'; ui.q = ''; ui.m1 = ui.m2 = null; ui.limit = 80; render(); scrollTo(0, 0); }
+  else if (d.use) { ui.use = d.use; ui.limit = 80; render(); }
+  else if (d.ftab) { ui.ftab = d.ftab; render(); }
+  else if (d.acc) { ui.acc = d.acc; remember(); render(); }
+  else if (d.f) openSheet({a: ui.acc, f: +d.f, i: +d.i});
+  else if (d.pickmove) { if (MOVES) openSheet({move: +d.pickmove}); else toast('기술표를 불러오는 중이에요. 잠시 후 다시 눌러 주세요.'); }
+  else if (d.move !== undefined) { ui['m' + pick.move] = +d.move; ui.limit = 80; closeSheet(); render(); }
+  else if (d.clearmove) { ui['m' + d.clearmove] = null; ui.limit = 80; render(); }
+  else if (d.name) setSlot(d.name);
+  else if (b.id === 'clear') setSlot('');
+  else if (b.id === 'close') closeSheet();
+  else if (b.id === 'onlyNew') { onlyNew = !onlyNew; b.setAttribute('aria-pressed', onlyNew); b.textContent = onlyNew ? '✓ 새 포켓몬만' : '새 포켓몬만'; results(); }
+  else if (b.id === 'more') { ui.limit += 100; $('list').innerHTML = dexList(); }
+  else if (b.id === 'addAcc') { b.outerHTML = '<input id="newAcc" placeholder="계정 이름" maxlength="20" style="width:130px;flex:none"><button id="okAcc">추가</button>'; $('newAcc').focus(); }
+  else if (b.id === 'okAcc') {
+    const name = $('newAcc').value.trim(); if (!name) return;
+    if (accounts.some(a => a.name === name)) return toast('같은 이름의 계정이 있어요.');
+    const id = 'a' + Date.now().toString(36), order = accounts.reduce((m, a) => Math.max(m, a.order), -1) + 1;
+    accounts.push({id, name, order}); ui.acc = id; remember();
+    save('accounts/' + id, {name, order}); recompute();
+  }
+  else if (b.id === 'backup') exportBackup();
+  else if (b.id === 'restore') $('file').click();
+});
+async function exportBackup() {
+  const d = readStore(), text = JSON.stringify({app: 'allcollection', accounts: d.accounts, climbs: d.climbs});
+  const file = new File([text], '도감백업_' + new Date().toLocaleDateString('sv') + '.json', {type: 'application/json'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file]}).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+}
+async function importBackup(file) {
+  try {
+    const d = JSON.parse(await file.text());
+    const good = d.app === 'allcollection' && Object.values(d.accounts).every(a => typeof a.name === 'string') && Object.values(d.climbs).every(c => Array.isArray(c.m));
+    if (!good) throw 0;
+    const n = Object.keys(readStore().climbs).length;
+    if (n && !$('file').dataset.ok) { $('file').dataset.ok = 1; return toast('지금 기록 ' + n + '층을 덮어써요. 진행하려면 파일을 한 번 더 골라 주세요.'); }
+    localStorage.setItem(KEY, JSON.stringify({accounts: d.accounts, climbs: d.climbs}));
+    location.reload();
+  } catch (e) { toast('이 앱의 백업 파일이 아니에요.'); }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.item[data-info]')) openDetail(e.target.dataset.info); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') results();
+  else if (e.target.id === 'dq') { ui.q = e.target.value; ui.limit = 80; $('list').innerHTML = dexList(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'fh') { ui.hab = e.target.value; ui.limit = 80; render(); }
+  if (e.target.id === 'ft') { ui.type = e.target.value; ui.limit = 80; render(); }
+  if (e.target.id === 'file' && e.target.files[0]) { importBackup(e.target.files[0]); e.target.value = ''; }
+  if (e.target.id === 'old') { ui.old = e.target.checked; ui.limit = 80; render(); }
+});
+
+(async () => {
+  const timer = setTimeout(() => { if (!state) fail('기록을 불러오지 못했어요. 인터넷에 연결한 뒤 다시 열어 주세요.'); }, 15000);
+  try {
+    DATA = await (await fetch('data.json')).json();
+    names = [...new Set([...Object.keys(DATA.map), ...DATA.forms.flatMap(f => f.g)])];
+    readStore(); db = localDB;
+  } catch (e) { db = null; }
+  if (DATA) fetch('moves.json').then(r => r.json()).then(m => { MOVES = m; if (state && ui.tab === 'dex') render(); }).catch(() => toast('기술표를 불러오지 못했어요. 새로고침해 주세요.'));
+  if (!db) { clearTimeout(timer); return fail('저장 공간을 열 수 없어요. 개인정보 보호 브라우징을 끄고 다시 열어 주세요.'); }
+  const done = () => { if (ready.a && ready.c) { clearTimeout(timer); recompute(); } };
+  const onErr = () => fail('기록을 불러오지 못했어요. 새로고침해 주세요.');
+  db.collection('accounts').limit(100).onSnapshot(s => {
+    accounts = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => a.order - b.order); ready.a = true; done();
+  }, onErr);
+  db.collection('climbs').limit(1000).onSnapshot(s => {
+    climbs = {}; s.docs.forEach(d => { const v = d.data(); climbs[d.id] = {a: v.a, f: v.f, m: [...v.m]}; }); ready.c = true; done();
+  }, onErr);
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+</script>
+</body>
+</html>
