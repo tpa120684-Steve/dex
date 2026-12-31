@@ -54,7 +54,12 @@ nav button[aria-current="true"]{color:var(--used);font-weight:700;border-top-col
 #toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 72px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:none;z-index:9;text-align:center}
 .types{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
 .ty{font-size:12px;font-weight:700;color:#fff;border-radius:5px;padding:1px 6px;white-space:nowrap}
-.item{cursor:pointer}
+.item{cursor:pointer;display:flex;gap:8px;align-items:center}
+.item .body{flex:1;min-width:0}
+.spr{width:56px;height:56px;object-fit:contain;flex:none;image-rendering:pixelated}
+.spr.lg{width:88px;height:88px}
+.slots button{display:flex;align-items:center;gap:4px}
+.slots .spr{width:44px;height:44px}
 #detail{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:6;display:none;align-items:flex-end}
 #detail.open{display:flex}
 #panel{background:var(--bg);width:100%;max-width:600px;margin:0 auto;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:85%;overflow-y:auto}
@@ -102,6 +107,11 @@ const badges = t => `<span class="types">${String(t).split('/').filter(Boolean).
 const REGION = {A:'알로라', G:'가라르', H:'히스이', P:'팔데아'};
 const searchName = n => n.replace(/^(.+?)\(([AGHP])\)/, (m, a, r) => REGION[r] + ' ' + a).replace(/[()]/g, ' ').trim();
 const wikiName = n => n.replace(/\(.*/, '');
+let IMG = {};
+const SPR = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+const img = (n, cls = '') => IMG[n] ? `<img class="spr ${cls}" loading="lazy" alt="" src="${SPR}${IMG[n]}.png" data-alt="${SPR}other/home/${IMG[n]}.png">` : '';
+// 도트 그림이 없으면 HOME 그림, 그것도 없으면 빈칸
+document.addEventListener('error', e => { const t = e.target; if (t.tagName !== 'IMG') return; if (t.dataset.alt) { t.src = t.dataset.alt; delete t.dataset.alt; } else t.style.visibility = 'hidden'; }, true);
 function findInfo(n) { return state.forms.find(x => x.n === n) || state.dex.find(x => x.n === n) || state.dex.find(x => x.n === (DATA.map[n] || [])[0]); }
 function moveList(n) {
   const v = MOVES && MOVES.p[n];
@@ -115,7 +125,7 @@ function openDetail(n) {
   const base = x.b ? x.b : x.n;
   const wiki = 'https://pokemon.fandom.com/ko/wiki/' + encodeURIComponent(wikiName(base).replace(/ /g, '_') + '_(포켓몬)');
   const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)} ↗</a>`;
-  $('panel').innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b style="font-size:20px">${esc(x.n)}</b>${badges(x.t)}</div><button id="closeDetail">닫기</button></div>
+  $('panel').innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">${img(x.n, 'lg')}<div style="flex:1"><b style="font-size:20px">${esc(x.n)}</b>${badges(x.t)}</div><button id="closeDetail">닫기</button></div>
   <p class="sub">${x.where.length ? '✓ 사용: ' + esc(x.where.join(', ')) : '○ 미사용'}</p>
   <h2>영상</h2>${link('https://www.youtube.com/results?search_query=' + encodeURIComponent(searchName(x.n) + ' 눈파티'), '유튜브에서 "' + searchName(x.n) + ' 눈파티" 검색')}
   ${moveList(MOVES && MOVES.p[x.n] ? x.n : base)}
@@ -136,8 +146,8 @@ function recompute() { state = compute(DATA, accounts, climbs); render(); }
 
 function item(x, extra) {
   const u = x.where.length;
-  return `<div class="item ${u ? 'used' : ''}" data-info="${esc(x.n)}" role="button" tabindex="0"><div class="top"><span><span class="nm">${esc(x.n)}</span>${badges(x.t)}</span><span class="badge">${u ? '✓ 사용' : '○ 미사용'}</span></div>
-  ${extra ? '<div class="sub">' + extra + '</div>' : ''}${u ? `<div class="sub">${esc(x.where.join(', '))}</div>` : ''}</div>`;
+  return `<div class="item ${u ? 'used' : ''}" data-info="${esc(x.n)}" role="button" tabindex="0">${img(x.n)}<div class="body"><div class="top"><span><span class="nm">${esc(x.n)}</span>${badges(x.t)}</span><span class="badge">${u ? '✓ 사용' : '○ 미사용'}</span></div>
+  ${extra ? '<div class="sub">' + extra + '</div>' : ''}${u ? `<div class="sub">${esc(x.where.join(', '))}</div>` : ''}</div></div>`;
 }
 function progress(label, used, total, attr) {
   return `<button class="line" ${attr}><span class="top"><span>${esc(label)}</span><span class="sub">남음 ${total - used} · ${used}/${total}</span></span><span class="bar" style="display:block"><i style="width:${total ? used / total * 100 : 0}%"></i></span></button>`;
@@ -204,7 +214,7 @@ function climbView() {
   if (!accounts.some(a => a.id === ui.acc)) ui.acc = accounts[accounts.length - 1].id;
   return `<h1>등반 기록</h1><div class="chips">${accounts.map(a => `<button data-acc="${esc(a.id)}" aria-pressed="${a.id === ui.acc}">${esc(a.name)}</button>`).join('')}<button id="addAcc">＋ 계정</button></div>
   ${FLOORS.map(f => { const m = (climbs[ui.acc + '-' + f] || {}).m || []; const n = m.filter(Boolean).length;
-    return `<div class="card"><div class="top" style="display:flex;justify-content:space-between"><b>${f}층</b><span class="sub">${n === 6 ? '✓ 완료' : n + ' / 6'}</span></div><div class="slots">${[0,1,2,3,4,5].map(i => `<button data-f="${f}" data-i="${i}" class="${m[i] ? '' : 'empty'}">${m[i] ? esc(m[i]) : '＋ 추가'}</button>`).join('')}</div></div>`; }).join('')}`;
+    return `<div class="card"><div class="top" style="display:flex;justify-content:space-between"><b>${f}층</b><span class="sub">${n === 6 ? '✓ 완료' : n + ' / 6'}</span></div><div class="slots">${[0,1,2,3,4,5].map(i => `<button data-f="${f}" data-i="${i}" class="${m[i] ? '' : 'empty'}">${m[i] ? img(m[i]) + '<span>' + esc(m[i]) + '</span>' : '＋ 추가'}</button>`).join('')}</div></div>`; }).join('')}`;
 }
 
 function render() {
@@ -244,7 +254,7 @@ function results() {
   if (onlyNew) l = l.filter(x => x[1]);
   l.sort((a, b) => (b[0] === q) - (a[0] === q) || b[0].startsWith(q) - a[0].startsWith(q) || a[0].localeCompare(b[0], 'ko'));
   const cur = ((climbs[pick.a + '-' + pick.f] || {}).m || [])[pick.i];
-  $('results').innerHTML = (cur && !q ? `<button data-info="${esc(cur)}"><span>지금 칸: <b>${esc(cur)}</b></span><span class="sub">영상·기술 보기</span></button>` : '') + l.slice(0, 80).map(([n, g]) => `<button data-name="${esc(n)}"><span><span class="nm">${esc(n)}</span>${badges((findInfo(n) || {}).t || '')}</span><span class="${g ? 'mega' : 'sub'}">${g ? '새로 +' + g : '✓ 이미 사용'}</span></button>`).join('') || '<p class="sub">검색 결과가 없어요.</p>';
+  $('results').innerHTML = (cur && !q ? `<button data-info="${esc(cur)}"><span>지금 칸: <b>${esc(cur)}</b></span><span class="sub">영상·기술 보기</span></button>` : '') + l.slice(0, 80).map(([n, g]) => `<button data-name="${esc(n)}">${img(n)}<span style="flex:1"><span class="nm">${esc(n)}</span>${badges((findInfo(n) || {}).t || '')}</span><span class="${g ? 'mega' : 'sub'}">${g ? '새로 +' + g : '✓ 이미 사용'}</span></button>`).join('') || '<p class="sub">검색 결과가 없어요.</p>';
 }
 const chain = {};
 function save(path, data) {
@@ -328,6 +338,7 @@ document.addEventListener('change', e => {
   const timer = setTimeout(() => { if (!state) fail('기록을 불러오지 못했어요. 인터넷에 연결한 뒤 다시 열어 주세요.'); }, 15000);
   try {
     DATA = await (await fetch('data.json')).json();
+    IMG = await fetch('img.json').then(r => r.json()).catch(() => ({}));
     names = [...new Set([...Object.keys(DATA.map), ...DATA.forms.flatMap(f => f.g)])];
     readStore(); db = localDB;
   } catch (e) { db = null; }
