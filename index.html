@@ -60,6 +60,11 @@ nav button[aria-current="true"]{color:var(--used);font-weight:700;border-top-col
 .spr.lg{width:88px;height:88px}
 .slots button{display:flex;align-items:center;gap:4px}
 .slots .spr{width:44px;height:44px}
+.wheel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:220px;font-size:20px}
+.spr.xl{width:128px;height:128px}
+.wheel .q{font-size:80px;font-weight:800;color:var(--sub);line-height:1.2}
+#spin{width:100%;min-height:56px;font-size:19px;font-weight:700;margin:4px 0 8px;background:var(--used);border-color:var(--used);color:var(--card)}
+#spin:disabled{opacity:.5}
 #detail{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:6;display:none;align-items:flex-end}
 #detail.open{display:flex}
 #panel{background:var(--bg);width:100%;max-width:600px;margin:0 auto;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:85%;overflow-y:auto}
@@ -217,13 +222,67 @@ function climbView() {
     return `<div class="card"><div class="top" style="display:flex;justify-content:space-between"><b>${f}층</b><span class="sub">${n === 6 ? '✓ 완료' : n + ' / 6'}</span></div><div class="slots">${[0,1,2,3,4,5].map(i => `<button data-f="${f}" data-i="${i}" class="${m[i] ? '' : 'empty'}">${m[i] ? img(m[i]) + '<span>' + esc(m[i]) + '</span>' : '＋ 추가'}</button>`).join('')}</div></div>`; }).join('')}`;
 }
 
+// ── 룰렛 ──
+let LINES = {}, LEGEND = [], spinning = false;
+const roll = {mode: 'start', single: false, got: {start: null, legend: null, mega: null}};
+function pool() {
+  if (roll.mode === 'mega') return state.forms.filter(f => f.k === 'mega' && !f.where.length).map(f => f.n);
+  const unused = new Set(state.dex.filter(x => !x.where.length).map(x => x.n));
+  if (roll.mode === 'legend') {
+    const l = LEGEND.filter(n => unused.has(n) || state.forms.some(f => f.n === n && !f.where.length));
+    // 기본 모습이 도감과 폼 목록에 둘 다 있으면 한 번만 넣습니다.
+    return l.filter(n => !state.forms.some(f => f.b === n && f.n !== n && l.includes(f.n) && /원종|기본폼|화신폼|50%폼|일격/.test(f.n)));
+  }
+  return Object.keys(LINES).filter(n => LINES[n].some(l => unused.has(l)) && (roll.single || LINES[n].join() !== n));
+}
+function rollCard(n) {
+  if (!n) return '<div class="wheel"><div class="q">?</div><b>돌려 보세요</b></div>';
+  const x = findInfo(n) || {t: ''};
+  return `<div class="wheel">${img(n, 'xl')}<b>${esc(n)}</b><div>${badges(x.t)}</div></div>`;
+}
+function rollView() {
+  const list = pool(), got = list.includes(roll.got[roll.mode]) ? roll.got[roll.mode] : null;
+  let goal = '';
+  if (got && roll.mode === 'start') {
+    const left = LINES[got].filter(l => !(state.dex.find(x => x.n === l) || {where: []}).where.length);
+    if (left.join() !== got) goal = '<p>아직 안 쓴 최종 진화: <b>' + esc(left.join(', ')) + '</b></p>';
+  } else if (got && roll.mode === 'mega') goal = '<p>원래 포켓몬: <b>' + esc(findInfo(got).b) + '</b></p>';
+  return `<h1>룰렛</h1><div class="chips">${[['start','스타팅 추천'],['legend','전설·환상'],['mega','메가진화']].map(([k, t]) => `<button data-mode="${k}" aria-pressed="${roll.mode === k}">${t}</button>`).join('')}</div>
+  <p class="sub">${{start: '전설·환상을 뺀, 아직 안 쓴 진화 전 포켓몬', legend: '아직 안 쓴 전설·환상 (폼 포함)', mega: '아직 안 쓴 메가진화'}[roll.mode]} ${list.length}마리</p>
+  ${roll.mode === 'start' ? `<label class="check"><input id="single" type="checkbox" ${roll.single ? 'checked' : ''}>진화하지 않는 포켓몬도 포함</label>` : ''}
+  <div class="card" id="wheel" aria-live="polite">${rollCard(got)}</div>
+  <button id="spin" ${list.length && !spinning ? '' : 'disabled'}>${got ? '🎰 다시 돌리기' : '🎰 돌리기'}</button>
+  ${got ? goal + `<button data-info="${esc(got)}" style="width:100%">영상·기술 보기</button>` : ''}
+  ${list.length ? '' : '<p class="sub">남은 후보가 없어요. 모두 사용했어요!</p>'}`;
+}
+function spin() {
+  const list = pool(), mode = roll.mode;
+  if (spinning || !list.length) return;
+  const rand = l => l[crypto.getRandomValues(new Uint32Array(1))[0] % l.length];
+  const win = rand(list.length > 1 ? list.filter(n => n !== roll.got[mode]) : list);
+  spinning = true; $('spin').disabled = true;
+  let i = 0; const steps = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 18;
+  const step = () => {
+    const w = $('wheel');
+    if (i++ < steps && w && roll.mode === mode) { w.innerHTML = rollCard(rand(list)); setTimeout(step, 50 + i * i); return; }
+    spinning = false; roll.got[mode] = win; if (ui.tab === 'roll') render();
+  };
+  step();
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-mode]');
+  if (m) { roll.mode = m.dataset.mode; render(); }
+  else if (e.target.closest('#spin')) spin();
+});
+document.addEventListener('change', e => { if (e.target.id === 'single') { roll.single = e.target.checked; render(); } });
+
 function render() {
-  const views = {home, dex: dexView, form: formView, climb: climbView};
+  const views = {home, dex: dexView, form: formView, climb: climbView, roll: rollView};
   if (!views[ui.tab]) ui.tab = 'home';
   const focused = document.activeElement && document.activeElement.id === 'dq';
   if (focused) { $('list').innerHTML = dexList(); return; }
   $('view').innerHTML = views[ui.tab]();
-  $('nav').innerHTML = [['home','현황'],['dex','도감'],['form','메가·폼'],['climb','등반']].map(([k, t]) => `<button data-tab="${k}" aria-current="${ui.tab === k}">${t}</button>`).join('');
+  $('nav').innerHTML = [['home','현황'],['dex','도감'],['form','메가·폼'],['climb','등반'],['roll','룰렛']].map(([k, t]) => `<button data-tab="${k}" aria-current="${ui.tab === k}">${t}</button>`).join('');
   if ($('sheet').classList.contains('open')) results();
 }
 
@@ -339,6 +398,7 @@ document.addEventListener('change', e => {
   try {
     DATA = await (await fetch('data.json')).json();
     IMG = await fetch('img.json').then(r => r.json()).catch(() => ({}));
+    await fetch('lines.json').then(r => r.json()).then(j => { LINES = j.lines; LEGEND = j.legend; }).catch(() => {});
     names = [...new Set([...Object.keys(DATA.map), ...DATA.forms.flatMap(f => f.g)])];
     readStore(); db = localDB;
   } catch (e) { db = null; }

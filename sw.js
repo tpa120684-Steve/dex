@@ -1,6 +1,6 @@
 // 온라인이면 새 파일을 받고, 오프라인이면 저장해 둔 파일을 씁니다.
-const C = 'dex-img1', IMG = 'dex-pictures';
-const FILES = ['./', 'index.html', 'logic.js', 'data.json', 'moves.json', 'img.json', 'icon.png', 'manifest.webmanifest'];
+const C = 'dex-roll1', IMG = 'dex-pictures';
+const FILES = ['./', 'index.html', 'logic.js', 'data.json', 'moves.json', 'img.json', 'lines.json', 'icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('dex-') && x !== C && x !== IMG).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
